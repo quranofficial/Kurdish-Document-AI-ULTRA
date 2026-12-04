@@ -5,7 +5,7 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery, FSInputFile
 from app.config import WORK_DIR, MAX_FILE_MB, ALLOWED_USER_IDS, DEFAULT_FONT, DEFAULT_FONT_SIZE
-from app.keyboards import main_menu, file_actions
+from app.keyboards import main_menu, file_actions, language_keyboard
 from app import services
 
 router=Router()
@@ -64,7 +64,7 @@ async def menu_tools(c: CallbackQuery):
       "design":"ڕێکخستنی بنەڕەتی: فۆنت و قەبارە لە .env.",
       "help":"فایل بنێرە بۆ دەستپێکردن. /newdoc و /newppt بەکاربهێنە."
     }
-    await c.message.answer(descriptions.get(section,"ئامراز"), reply_markup=file_actions())
+    await c.message.answer(descriptions.get(section,"ئامراز"), reply_markup=language_keyboard() if section=="translate" else file_actions())
 
 @router.callback_query(F.data.startswith(("convert:","translate:","extract:","pdf:")))
 async def process_action(c: CallbackQuery):
