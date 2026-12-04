@@ -1,0 +1,69 @@
+name: Telegram Bot Runner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-document-bot
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 295
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-impress tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Validate bot secret
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: |
+          if [ -z "$BOT_TOKEN" ]; then
+            echo "::error::BOT_TOKEN secret is missing. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Run bot with bounded auto-restart
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set +e
+          deadline=$((SECONDS + 285 * 60))
+          restarts=0
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            echo "Starting Telegram bot (restart count: $restarts)"
+            python -m app
+            status=$?
+            restarts=$((restarts + 1))
+            echo "Bot exited with status $status at $(date -u)."
+            if [ "$restarts" -ge 20 ]; then
+              echo "::error::Bot exited 20 times; stopping to avoid an endless failure loop."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Runner window completed; next scheduled run will start a fresh worker."
