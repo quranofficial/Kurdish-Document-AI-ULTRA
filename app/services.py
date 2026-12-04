@@ -6,6 +6,7 @@ from docx import Document
 from docx.shared import Pt, RGBColor
 from pptx import Presentation
 from pptx.util import Inches, Pt as PPTPt
+from pptx.dml.color import RGBColor as PPTColor
 from app.config import TRANSLATION_PROVIDER, DEFAULT_FONT, DEFAULT_FONT_SIZE, DEFAULT_TEXT_COLOR, DEFAULT_PAGE_SIZE
 
 LANGS = {
@@ -59,13 +60,19 @@ def extract_document_text(path: Path) -> str:
 
 def pdf_info(path: Path) -> str:
     reader = PdfReader(str(path))
-    pages = len(reader.pages)
+    encrypted = reader.is_encrypted
+    try:
+        if encrypted:
+            reader.decrypt("")
+        pages = len(reader.pages)
+    except Exception:
+        pages = "نەخوێندراوە (وشەی نهێنی پێویستە)"
     meta = reader.metadata
     title = (meta.title or "نەناسراو") if meta else "نەناسراو"
     author = (meta.author or "نەناسراو") if meta else "نەناسراو"
     size = path.stat().st_size / (1024 * 1024)
-    encrypted = "بەڵێ" if reader.is_encrypted else "نەخێر"
-    return f"📑 زانیاری PDF\nناونیشان: {title}\nنووسەر: {author}\nژمارەی پەڕە: {pages}\nقەبارە: {size:.2f} MB\nپارێزراو بە وشەی نهێنی: {encrypted}"
+    encrypted_label = "بەڵێ" if encrypted else "نەخێر"
+    return f"📑 زانیاری PDF\nناونیشان: {title}\nنووسەر: {author}\nژمارەی پەڕە: {pages}\nقەبارە: {size:.2f} MB\nپارێزراو بە وشەی نهێنی: {encrypted_label}"
 
 def merge_pdfs(paths, output: Path):
     writer = PdfWriter()
@@ -143,7 +150,7 @@ def make_pptx(text: str, output: Path, title="پێشکەشکردن", font=DEFAUL
             for run in para.runs:
                 run.font.name = font
                 run.font.size = PPTPt(size + 8)
-                try: run.font.color.rgb = __import__("pptx").dml.color.RGBColor.from_string(color.lstrip("#"))
+                try: run.font.color.rgb = PPTColor.from_string(color.lstrip("#"))
                 except (ValueError, AttributeError): pass
     prs.save(output)
     return output
