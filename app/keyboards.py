@@ -21,3 +21,12 @@ def file_actions():
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=t, callback_data=d) for t, d in row] for row in actions
     ])
+
+def language_keyboard():
+    langs=[("کوردی سۆرانی","ku"),("عەرەبی","ar"),("English","en"),("فارسی","fa"),
+           ("Türkçe","tr"),("Deutsch","de"),("Français","fr"),("Español","es"),
+           ("Русский","ru"),("中文","zh-CN"),("日本語","ja"),("اردو","ur")]
+    rows=[]
+    for i in range(0,len(langs),2):
+        rows.append([InlineKeyboardButton(text=label,callback_data=f"translate:{code}") for label,code in langs[i:i+2]])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
