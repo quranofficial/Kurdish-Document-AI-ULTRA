@@ -12,15 +12,22 @@ def main_menu():
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 def file_actions(ext=None):
-    actions = [
-        [("PDF → Word", "convert:pdf_docx"), ("PDF → PowerPoint", "convert:pdf_pptx")],
-        [("Word → PDF", "convert:docx_pdf"), ("PowerPoint → PDF", "convert:pptx_pdf")],
-        [("وەرگێڕان بۆ کوردی", "translate:ku"), ("دەرهێنانی دەق", "extract:text")],
-        [("OCR / خوێندنەوەی وێنە", "extract:ocr"), ("فشاردانی پێکهاتەی PDF", "pdf:compress")],
-        [("دابەشکردنی PDF بۆ پەڕە", "pdf:split"), ("زانیاری PDF", "pdf:info")],
-    ]
-    if ext and ext != ".pdf":
-        actions = [row for row in actions if not any(code.startswith("pdf:") for _, code in row)]
+    common = [("وەرگێڕان بۆ کوردی", "translate:ku"), ("دەرهێنانی دەق", "extract:text")]
+    if ext == ".pdf":
+        actions = [
+            [("PDF → Word", "convert:pdf_docx"), ("PDF → PowerPoint", "convert:pdf_pptx")],
+            [("OCR / خوێندنەوەی وێنە", "extract:ocr"), ("فشاردانی پێکهاتەی PDF", "pdf:compress")],
+            [("دابەشکردنی PDF بۆ پەڕە", "pdf:split"), ("زانیاری PDF", "pdf:info")],
+            common,
+        ]
+    elif ext == ".docx":
+        actions = [[("Word → PDF", "convert:docx_pdf")], common]
+    elif ext == ".pptx":
+        actions = [[("PowerPoint → PDF", "convert:pptx_pdf")], common]
+    elif ext in {".png", ".jpg", ".jpeg"}:
+        actions = [[("OCR / خوێندنەوەی وێنە", "extract:ocr")]]
+    else:
+        actions = [common]
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=t, callback_data=d) for t, d in row] for row in actions
     ])
