@@ -28,6 +28,14 @@ def convert_with_libreoffice(src: Path, outdir: Path, target: str) -> Path:
         raise RuntimeError((p.stderr or p.stdout or "LibreOffice conversion failed")[-1200:])
     return out
 
+def pdf_to_docx(path: Path, output: Path) -> Path:
+    from pdf2docx import Converter
+    converter=Converter(str(path))
+    try: converter.convert(str(output))
+    finally: converter.close()
+    if not output.exists(): raise RuntimeError("PDF to Word conversion failed")
+    return output
+
 def extract_pdf_text(path: Path) -> str:
     reader = PdfReader(str(path))
     return "\n\n".join(page.extract_text() or "" for page in reader.pages).strip()
