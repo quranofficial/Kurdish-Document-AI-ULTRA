@@ -79,7 +79,7 @@ async def process_action(c: CallbackQuery):
         if data in {"convert:docx_pdf","convert:pptx_pdf"}:
             out=services.convert_with_libreoffice(src,work,"pdf")
         elif data=="convert:pdf_docx":
-            out=services.convert_with_libreoffice(src,work,"docx")
+            out=services.pdf_to_docx(src,work/f"{src.stem}.docx")
         elif data=="convert:pdf_pptx":
             text=services.extract_pdf_text(src)
             if not text: raise RuntimeError("دەقی PDF نەدۆزرایەوە؛ OCR هەوڵبدە.")
